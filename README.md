@@ -2,7 +2,7 @@
 
 VPC, EKS, RDS/Aurora, ECR, Jenkins, Argo CD, Prometheus і Grafana.
 
-> Перевірено локально: AWS-ресурси на емуляторі [Moto](https://docs.getmoto.org), Jenkins, Argo CD, моніторинг і застосунок у Kubernetes Docker Desktop. У реальному AWS проєкт не розгортався (немає акаунта).
+> Перевірено локально: AWS-модулі на емуляторі [Moto](https://docs.getmoto.org) (47 ресурсів, крім EKS Addon для EBS CSI, який Moto не підтримує), а Jenkins, Argo CD, моніторинг і застосунок у Kubernetes Docker Desktop. У реальному AWS проєкт не розгортався (немає акаунта).
 
 ## Архітектура
 
@@ -63,6 +63,28 @@ terraform apply
 ```
 
 Якщо metrics-server уже встановлений: `terraform apply -var install_metrics_server=false`.
+
+## Перевірка AWS-модулів на Moto
+
+```bash
+docker run -d --rm --name moto -p 5001:5000 \
+  -e MOTO_IAM_LOAD_MANAGED_POLICIES=true motoserver/moto:latest
+echo "127.0.0.1 123456789012.localhost" | sudo tee -a /etc/hosts
+
+export AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing AWS_DEFAULT_REGION=us-west-2
+for s in "" _S3 _DYNAMODB _STS _IAM; do export AWS_ENDPOINT_URL$s=http://127.0.0.1:5001; done
+export AWS_ENDPOINT_URL_S3_CONTROL=http://localhost:5001
+export TF_VAR_github_token=testing
+
+mv backend.tf backend.tf.off
+terraform init
+terraform apply \
+  -target=module.s3_backend -target=module.vpc -target=module.ecr -target=module.rds \
+  -target=module.eks.aws_eks_node_group.main \
+  -target=module.eks.aws_iam_role_policy_attachment.ebs_csi
+mv backend.tf.off backend.tf
+docker stop moto
+```
 
 ## Перевірка
 

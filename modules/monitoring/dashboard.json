@@ -35,7 +35,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"django-app\",container!=\"\"}[2m]))",
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"django-app\",container=\"\",image=\"\"}[5m]))",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -67,7 +67,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"django-app\",container!=\"\"})",
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"django-app\",container=\"\",image=\"\"})",
           "legendFormat": "{{pod}}"
         }
       ]
