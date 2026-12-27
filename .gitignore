@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+backend.tf.off
+.DS_Store
+*.zip
