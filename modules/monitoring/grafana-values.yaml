@@ -7,7 +7,7 @@ resources:
     cpu: 50m
     memory: 128Mi
   limits:
-    memory: 384Mi
+    memory: 768Mi
 
 datasources:
   datasources.yaml:
@@ -29,3 +29,15 @@ dashboardProviders:
         type: file
         options:
           path: /var/lib/grafana/dashboards/default
+
+livenessProbe:
+  initialDelaySeconds: 300
+
+readinessProbe:
+  timeoutSeconds: 10
+  failureThreshold: 30
+
+grafana.ini:
+  analytics:
+    check_for_updates: false
+    check_for_plugin_updates: false
