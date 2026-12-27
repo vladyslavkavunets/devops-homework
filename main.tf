@@ -70,8 +70,8 @@ variable "use_aurora" {
 
 module "s3_backend" {
   source      = "./modules/s3-backend"
-  bucket_name = "vladyslavkavunets-tfstate-lesson-db"
-  table_name  = "terraform-locks-lesson-db"
+  bucket_name = "vladyslavkavunets-tfstate-final-project"
+  table_name  = "terraform-locks-final-project"
 }
 
 module "vpc" {
@@ -80,12 +80,12 @@ module "vpc" {
   public_subnets     = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
   private_subnets    = ["10.0.4.0/24", "10.0.5.0/24", "10.0.6.0/24"]
   availability_zones = ["us-west-2a", "us-west-2b", "us-west-2c"]
-  vpc_name           = "lesson-db-vpc"
+  vpc_name           = "final-project-vpc"
 }
 
 module "rds" {
   source              = "./modules/rds"
-  name                = "lesson-db"
+  name                = "final-project"
   use_aurora          = var.use_aurora
   engine              = "postgres"
   engine_version      = "17"
@@ -93,12 +93,12 @@ module "rds" {
   multi_az            = false
   vpc_id              = module.vpc.vpc_id
   subnet_ids          = module.vpc.private_subnet_ids
-  allowed_cidr_blocks = ["10.0.0.0/16"]
+  allowed_cidr_blocks = ["10.0.4.0/24", "10.0.5.0/24", "10.0.6.0/24"]
 }
 
 module "eks" {
   source             = "./modules/eks"
-  cluster_name       = "lesson-db-eks"
+  cluster_name       = "final-project-eks"
   cluster_version    = "1.35"
   subnet_ids         = concat(module.vpc.public_subnet_ids, module.vpc.private_subnet_ids)
   node_subnet_ids    = module.vpc.private_subnet_ids
@@ -112,7 +112,7 @@ module "eks" {
 
 module "ecr" {
   source               = "./modules/ecr"
-  ecr_name             = "lesson-db-django-app"
+  ecr_name             = "final-project-django-app"
   scan_on_push         = true
   oidc_provider_arn    = module.eks.oidc_provider_arn
   oidc_issuer          = module.eks.oidc_issuer
@@ -132,6 +132,12 @@ module "jenkins" {
 
 module "argo_cd" {
   source = "./modules/argo_cd"
+
+  depends_on = [module.eks]
+}
+
+module "monitoring" {
+  source = "./modules/monitoring"
 
   depends_on = [module.eks]
 }

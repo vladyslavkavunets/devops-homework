@@ -42,13 +42,13 @@ variable "app_repo_url" {
 variable "app_repo_branch" {
   description = "Branch with the application"
   type        = string
-  default     = "lesson-db-module"
+  default     = "final-project"
 }
 
 variable "jenkinsfile_path" {
   description = "Path to the Jenkinsfile in the application repository"
   type        = string
-  default     = "lesson-db-module/Jenkinsfile"
+  default     = "Django/Jenkinsfile"
 }
 
 variable "gitops_repo" {

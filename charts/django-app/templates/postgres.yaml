@@ -1,3 +1,4 @@
+{{- if not .Values.database.host }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -52,3 +53,4 @@ spec:
     - name: postgres
       port: 5432
       targetPort: postgres
+{{- end }}

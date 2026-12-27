@@ -53,8 +53,8 @@ pipeline {
         container(name: 'kaniko', shell: '/busybox/sh') {
           sh '''
             /kaniko/executor \
-              --context "dir://$WORKSPACE/lesson-db-module/app" \
-              --dockerfile "$WORKSPACE/lesson-db-module/app/Dockerfile" \
+              --context "dir://$WORKSPACE/Django" \
+              --dockerfile "$WORKSPACE/Django/Dockerfile" \
               --destination "$IMAGE_PUSH_REPOSITORY:$IMAGE_TAG" \
               $KANIKO_EXTRA_ARGS
           '''

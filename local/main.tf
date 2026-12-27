@@ -65,3 +65,23 @@ output "argo_cd_admin_password" {
   value       = module.argo_cd.admin_password
   sensitive   = true
 }
+
+variable "install_metrics_server" {
+  description = "Set to false if metrics-server is already installed"
+  type        = bool
+  default     = true
+}
+
+module "monitoring" {
+  source                 = "../modules/monitoring"
+  install_metrics_server = var.install_metrics_server
+  metrics_server_args    = ["--kubelet-insecure-tls"]
+  persistence_enabled    = false
+  host_root_mount        = false
+}
+
+output "grafana_admin_password" {
+  description = "Password of the Grafana admin user"
+  value       = module.monitoring.grafana_admin_password
+  sensitive   = true
+}

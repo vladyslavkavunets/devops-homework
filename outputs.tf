@@ -94,3 +94,14 @@ output "db_secret_arn" {
   description = "ARN of the secret with the master password"
   value       = module.rds.master_user_secret_arn
 }
+
+output "grafana_url_command" {
+  description = "Command that opens Grafana"
+  value       = module.monitoring.grafana_url_command
+}
+
+output "grafana_admin_password" {
+  description = "Password of the Grafana admin user"
+  value       = module.monitoring.grafana_admin_password
+  sensitive   = true
+}
