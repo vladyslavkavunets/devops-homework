@@ -1,0 +1,66 @@
+controller:
+  serviceType: ${service_type}
+  servicePort: ${service_port}
+  testEnabled: false
+  javaOpts: "-Xms256m -Xmx768m"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      cpu: "2"
+      memory: 1536Mi
+  additionalPlugins:
+    - job-dsl
+  additionalExistingSecrets:
+    - name: github
+      keyName: token
+  JCasC:
+    configScripts:
+      environment: |
+        jenkins:
+          globalNodeProperties:
+            - envVars:
+                env:
+                  - key: IMAGE_PUSH_REPOSITORY
+                    value: "${image_push_repository}"
+                  - key: IMAGE_PULL_REPOSITORY
+                    value: "${image_pull_repository}"
+                  - key: KANIKO_EXTRA_ARGS
+                    value: "${kaniko_extra_args}"
+                  - key: GITOPS_REPO
+                    value: "${gitops_repo}"
+      credentials: |
+        credentials:
+          system:
+            domainCredentials:
+              - credentials:
+                  - usernamePassword:
+                      scope: GLOBAL
+                      id: github
+                      username: "${github_username}"
+                      password: "$${github-token}"
+      jobs: |
+        jobs:
+          - script: |
+              pipelineJob('django-app') {
+                definition {
+                  cpsScm {
+                    scm {
+                      git {
+                        remote { url('${app_repo_url}') }
+                        branch('*/${app_repo_branch}')
+                      }
+                    }
+                    scriptPath('${jenkinsfile_path}')
+                  }
+                }
+              }
+
+persistence:
+  size: 4Gi
+
+serviceAccountAgent:
+  create: true
+  name: jenkins-agent
+  annotations: ${jsonencode(agent_annotations)}

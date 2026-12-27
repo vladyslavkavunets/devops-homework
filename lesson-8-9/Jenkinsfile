@@ -1,0 +1,89 @@
+pipeline {
+  agent {
+    kubernetes {
+      yaml '''
+        apiVersion: v1
+        kind: Pod
+        spec:
+          serviceAccountName: jenkins-agent
+          containers:
+            - name: kaniko
+              image: gcr.io/kaniko-project/executor:v1.24.0-debug
+              command: ["/busybox/sleep"]
+              args: ["3600"]
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                limits:
+                  memory: 2Gi
+            - name: git
+              image: alpine/git:2.49.1
+              command: ["sleep"]
+              args: ["3600"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+      '''
+    }
+  }
+
+  options {
+    disableConcurrentBuilds()
+    timeout(time: 30, unit: 'MINUTES')
+  }
+
+  triggers {
+    pollSCM('H/2 * * * *')
+  }
+
+  stages {
+    stage('Prepare') {
+      steps {
+        script {
+          env.IMAGE_TAG = "${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(7)}"
+          currentBuild.displayName = env.IMAGE_TAG
+        }
+      }
+    }
+
+    stage('Build and push image') {
+      steps {
+        container(name: 'kaniko', shell: '/busybox/sh') {
+          sh '''
+            /kaniko/executor \
+              --context "dir://$WORKSPACE/lesson-8-9/app" \
+              --dockerfile "$WORKSPACE/lesson-8-9/app/Dockerfile" \
+              --destination "$IMAGE_PUSH_REPOSITORY:$IMAGE_TAG" \
+              $KANIKO_EXTRA_ARGS
+          '''
+        }
+      }
+    }
+
+    stage('Update Helm chart') {
+      steps {
+        container('git') {
+          withCredentials([usernamePassword(credentialsId: 'github', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
+            sh '''
+              set -eu
+              rm -rf gitops
+              git clone --branch main "https://$GIT_USER:$GIT_TOKEN@github.com/$GITOPS_REPO.git" gitops
+              cd gitops
+              sed -i \
+                -e "s|^  repository: .*|  repository: $IMAGE_PULL_REPOSITORY|" \
+                -e "s|^  tag: .*|  tag: \\"$IMAGE_TAG\\"|" \
+                charts/django-app/values.yaml
+              git config user.name jenkins
+              git config user.email jenkins@example.com
+              git add charts/django-app/values.yaml
+              git commit -m "Update django-app image to $IMAGE_TAG"
+              git push origin main
+            '''
+          }
+        }
+      }
+    }
+  }
+}
